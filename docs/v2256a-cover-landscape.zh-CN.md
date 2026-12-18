@@ -10,6 +10,12 @@
 - 该功能使用 Shizuku 执行显示方向策略，不要求 root。
 - **目前尚未在 vivo V2256A 实机上验证。** 请把它视为待实机验证的功能。
 
+## 安装与版本
+
+- v978 共存测试包通过单独交付的 APK 安装，包名为 `dev.idroid.panel.coexist`；SHA-256 为 `249ee9e5de2f4eff3343dc36efa59f92675f49b8421e0981d016c3bf0689c0d0`。
+- [v977 发布页](https://github.com/taocatawa/iDroid/releases/tag/flipidroid-v977)提供的是另一包名 `me.taoawa.flipidroid`。两者包名不同，可以并存；请分别检查各自的 Shizuku 授权。
+- 如果已安装相同包名的旧版，Android 更新安装要求签名匹配；安装后先完成应用内的设备检查和系统准备，再进行下方设置。
+
 ## 准备 Shizuku
 
 如果使用无线调试启动 Shizuku，需要 Android 11 或更新版本。请按 [Shizuku 官方设置指南](https://shizuku.rikka.app/guide/setup/) 中的 “Start via wireless debugging” 完成配对并启动 Shizuku；Android 重启后需要再次启动服务。
