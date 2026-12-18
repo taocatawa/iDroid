@@ -210,6 +210,7 @@ Want to build iDroid from source, inspect how it works, or contribute?
 | [gpu/README.md](gpu/README.md) | Hardware rendering, GPU build, tests, and frame-rate benchmarks |
 | [docs/gpu/README.md](docs/gpu/README.md) | GPU engineering notes and driver workarounds |
 | [KNOWN-ISSUES.md](KNOWN-ISSUES.md) | Known issues, device requirements, and GPU support status |
+| [简体中文：vivo V2256A 外侧盖屏横屏使用指南](docs/v2256a-cover-landscape.zh-CN.md) | Shizuku setup, enablement, display-safety scope, and diagnostics |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Licensing rules, DCO sign-off, and clean-room policy |
 
 ## Legal
