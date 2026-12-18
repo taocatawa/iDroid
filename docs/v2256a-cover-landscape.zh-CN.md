@@ -1,10 +1,10 @@
-# vivo V2256A 外侧盖屏横屏使用指南
+# FlipIdroid v977：vivo V2256A 外侧盖屏横屏使用指南
 
-本指南说明如何在包含“外侧盖屏横屏”功能的 iDroid 构建中，为 vivo V2256A 的外侧盖屏启用 macOS 横屏控制。
+本指南面向桃绿发布的 FlipIdroid v977 最终版，说明如何为 vivo V2256A 外侧盖屏启用 macOS 横屏控制。
 
 ## 适用范围与安全边界
 
-- 只适用于包含该功能的 iDroid 构建；如果设置页没有对应开关，当前安装版本不包含此功能。
+- v977 发布 APK 包含“外侧盖屏横屏”设置；如果设置页没有对应开关，请确认安装的是下方链接的 FlipIdroid v977。
 - 仅当程序运行时确认目标为内置外侧盖屏、且 macOS 正在该屏运行时，才会尝试锁定该盖屏横屏。
 - 内屏、USB-C 外接显示器和 Presentation 显示不会作为目标。离开已验证的盖屏后，会恢复原有方向策略。
 - 该功能使用 Shizuku 执行显示方向策略，不要求 root。
@@ -12,9 +12,10 @@
 
 ## 安装与版本
 
-- v978 共存测试包通过单独交付的 APK 安装，包名为 `dev.idroid.panel.coexist`；SHA-256 为 `249ee9e5de2f4eff3343dc36efa59f92675f49b8421e0981d016c3bf0689c0d0`。
-- [v977 发布页](https://github.com/taocatawa/iDroid/releases/tag/flipidroid-v977)提供的是另一包名 `me.taoawa.flipidroid`。两者包名不同，可以并存；请分别检查各自的 Shizuku 授权。
-- 如果已安装相同包名的旧版，Android 更新安装要求签名匹配；安装后先完成应用内的设备检查和系统准备，再进行下方设置。
+- 从 [FlipIdroid v977 最终版发布页](https://github.com/taocatawa/iDroid/releases/tag/flipidroid-v977)下载 [`FlipIdroid-v977.apk`](https://github.com/taocatawa/iDroid/releases/download/flipidroid-v977/FlipIdroid-v977.apk)。本指南只针对此最终版。
+- 应用包名为 `me.taoawa.flipidroid`，version code 为 `977`，version name 为 `0.10-flipidroid-977`。APK SHA-256：`742b41438307aaad7b8246c80cc6e3a78714bd8c6f70b7ed614108502802ac7c`。
+- 签名证书 SHA-256：`7cf338d900a63ac7751c97af8ebc9218f707e1a100952a1db0fea2f746e804f4`。Android 仅允许使用相同签名证书更新同包名应用。
+- 安装后先完成应用内的设备检查和系统准备，再进行下方设置。
 
 ## 准备 Shizuku
 
