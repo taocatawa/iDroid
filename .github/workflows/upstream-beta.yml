@@ -1,0 +1,148 @@
+# Poll upstream; test each new mainline commit before promoting it and publishing a rolling beta.
+name: Upstream rolling beta
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: flipidroid-upstream-sync
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sync:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Fetch upstream
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/tiann/iDroid.git
+          git fetch upstream main
+          git fetch origin main
+          test -s .github/flipidroid-upstream
+          BASE=$(tr -d '\r\n' < .github/flipidroid-upstream)
+          [[ "$BASE" =~ ^[0-9a-f]{40}$ ]]
+          UPSTREAM_HEAD=$(git rev-parse refs/remotes/upstream/main)
+          git merge-base --is-ancestor "$BASE" "$UPSTREAM_HEAD" || {
+            echo "::error::Recorded upstream base is not an ancestor of upstream main; review the upstream history rewrite."; exit 1;
+          }
+          CURRENT_MAIN=$(git rev-parse refs/remotes/origin/main)
+          git merge-base --is-ancestor "$BASE" "$CURRENT_MAIN" || {
+            echo "::error::main no longer contains the recorded upstream base; review the branch before syncing."; exit 1;
+          }
+          COMMITS=$(git rev-list --first-parent --reverse "$BASE..$UPSTREAM_HEAD")
+          if [ -z "$COMMITS" ]; then
+            echo "No new upstream mainline commits."
+            exit 0
+          fi
+          printf 'Upstream commits queued:\n%s\n' "$COMMITS"
+
+      - name: Apply, test, and publish commits in order
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+
+          wait_for_run() {
+            local workflow="$1" ref="$2" sha="$3" run_id="" state=""
+            for attempt in $(seq 1 120); do
+              run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow "$workflow" \
+                --branch "$ref" --event workflow_dispatch --limit 20 \
+                --json databaseId,headSha --jq ".[] | select(.headSha == \"$sha\") | .databaseId" | head -n1)
+              if [ -n "$run_id" ]; then break; fi
+              sleep 5
+            done
+            if [ -z "$run_id" ]; then
+              echo "::error::No $workflow run appeared for $ref at $sha." >&2
+              return 1
+            fi
+            for attempt in $(seq 1 360); do
+              state=$(gh run view "$run_id" --repo "$GITHUB_REPOSITORY" \
+                --json status,conclusion --jq '.status + ":" + (.conclusion // "")')
+              if [ "$state" = "completed:success" ]; then
+                printf '%s\n' "$run_id"
+                return 0
+              fi
+              if [[ "$state" == completed:* ]]; then
+                echo "::error::$workflow run $run_id ended with $state." >&2
+                return 1
+              fi
+              if (( attempt % 20 == 0 )); then echo "Waiting for $workflow run $run_id ($state)." >&2; fi
+              sleep 30
+            done
+            echo "::error::Timed out waiting for $workflow run $run_id." >&2
+            return 1
+          }
+
+          BASE=$(tr -d '\r\n' < .github/flipidroid-upstream)
+          UPSTREAM_HEAD=$(git rev-parse refs/remotes/upstream/main)
+          CURRENT_MAIN=$(git rev-parse refs/remotes/origin/main)
+          COMMITS=$(git rev-list --first-parent --reverse "$BASE..$UPSTREAM_HEAD")
+
+          for upstream_sha in $COMMITS; do
+            short=${upstream_sha:0:12}
+            candidate="ci/upstream-${short}-${GITHUB_RUN_ID}"
+            echo "Applying upstream $upstream_sha to $CURRENT_MAIN"
+            git switch --create "$candidate" "$CURRENT_MAIN"
+
+            parent_count=$(git rev-list --parents -n1 "$upstream_sha" | wc -w)
+            if [ "$parent_count" -gt 2 ]; then
+              if ! git diff --quiet "${upstream_sha}^1" "$upstream_sha"; then
+                git diff --binary "${upstream_sha}^1" "$upstream_sha" | git apply --index
+              fi
+            else
+              git cherry-pick --no-commit "$upstream_sha"
+            fi
+
+            printf '%s\n' "$upstream_sha" > .github/flipidroid-upstream
+            git add .github/flipidroid-upstream
+            subject=$(git show -s --format=%s "$upstream_sha")
+            git commit -m "Sync upstream: $subject" -m "Upstream-Commit: $upstream_sha"
+            candidate_sha=$(git rev-parse HEAD)
+            git push origin "$candidate:refs/heads/$candidate"
+
+            # A GITHUB_TOKEN push does not start other workflows; dispatch both required checks explicitly.
+            gh workflow run test.yml --repo "$GITHUB_REPOSITORY" --ref "$candidate"
+            gh workflow run apk.yml --repo "$GITHUB_REPOSITORY" --ref "$candidate"
+            test_run=$(wait_for_run test.yml "$candidate" "$candidate_sha")
+            echo "Test passed: run $test_run at $candidate_sha"
+            candidate_apk_run=$(wait_for_run apk.yml "$candidate" "$candidate_sha")
+            echo "Candidate APK build, package, version, and signing checks passed: run $candidate_apk_run at $candidate_sha"
+
+            git fetch origin main
+            remote_main=$(git rev-parse refs/remotes/origin/main)
+            if [ "$remote_main" != "$CURRENT_MAIN" ]; then
+              echo "::error::main changed during validation; candidate was not promoted. Retry against the new main."; exit 1
+            fi
+            git push origin "$candidate:refs/heads/main"
+            CURRENT_MAIN=$candidate_sha
+
+            gh workflow run apk.yml --repo "$GITHUB_REPOSITORY" --ref main
+            apk_run=$(wait_for_run apk.yml main "$candidate_sha")
+            beta=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$apk_run/jobs" -F per_page=100 \
+              --jq '[.jobs[] | select(.name == "beta") | .conclusion][0] // "missing"')
+            if [ "$beta" != success ]; then
+              echo "::error::APK run $apk_run finished but beta job was $beta; stopping before the next upstream commit."; exit 1
+            fi
+            echo "Rolling beta published: run $apk_run at $candidate_sha"
+
+            git push origin --delete "$candidate"
+            git fetch origin main
+            CURRENT_MAIN=$(git rev-parse refs/remotes/origin/main)
+            git switch --detach "$CURRENT_MAIN"
+            git branch -D "$candidate"
+          done

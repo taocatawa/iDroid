@@ -79,6 +79,11 @@
     <string name="mac_desktop_mode_external">External Display / DeX</string>
     <string name="mac_desktop_mode_external_desc">Direct USB-C HDMI/DP, DeX, or developer desktop display without scrcpy</string>
 
+    <string name="mac_desktop_orientation_heading">macOS window orientation</string>
+    <string name="mac_desktop_force_landscape">Force landscape on phone</string>
+    <string name="mac_desktop_force_landscape_on">When macOS runs on the phone screen, lock its window to landscape; external displays and other guests are unaffected</string>
+    <string name="mac_desktop_force_landscape_off">Off: the phone window follows the macOS guest display orientation and sensor behavior</string>
+
     <string name="mac_desktop_video_codec">Video codec</string>
     <string name="mac_desktop_video_codec_h265">H.265 (HEVC)</string>
     <string name="mac_desktop_video_codec_h265_desc">Higher compression efficiency for sharper text and gradients (recommended when supported)</string>

@@ -1104,6 +1104,9 @@ public final class SettingsActivity extends Activity {
                         "display orientation " + searchTranslations(orientation.label),
                         R.drawable.ic_ui_home_display, indigo);
             }
+            indexSetting(R.string.mac_desktop_force_landscape,
+                    "force landscape orientation 横屏 锁定 方向 手机 内屏 macOS",
+                    Page.DISPLAY, R.drawable.ic_ui_home_display, indigo);
             indexSetting(R.string.settings_mac_resolution,
                     "display resolution scale dpi 1920 1600 1440 1280 gpu 分辨率 缩放 显示",
                     Page.DISPLAY, R.drawable.ic_ui_home_display, indigo);
@@ -1597,6 +1600,17 @@ public final class SettingsActivity extends Activity {
                     });
         }
         Device current = Device.current(this);
+        if (current == Device.MAC) {
+            LinearLayout orientation = group(getString(R.string.mac_desktop_orientation_heading));
+            boolean forceLandscape = MacDesktopPrefs.forceLandscapeOnPhone(this);
+            ui.switchRow(orientation, getString(R.string.mac_desktop_force_landscape),
+                    getString(forceLandscape ? R.string.mac_desktop_force_landscape_on
+                            : R.string.mac_desktop_force_landscape_off),
+                    forceLandscape, (button, checked) -> {
+                        MacDesktopPrefs.setForceLandscapeOnPhone(this, checked);
+                        button.post(this::render);
+                    });
+        }
         TextView phoneZoomDetail = null;
         PhoneDisplay phoneDisplay = null;
         LinearLayout g;

@@ -251,6 +251,7 @@ public class MainActivity extends Activity {
             @Override
             public void onExternalDisplayChanged(boolean available, boolean active, String label) {
                 if (macControls != null) macControls.setExternalDisplay(available, active, label);
+                syncMacOrientation(ExternalDisplay.activityDisplayId(MainActivity.this));
                 syncDisplayRefreshRate();
             }
 
@@ -343,20 +344,34 @@ public class MainActivity extends Activity {
         if (!mac) return;
         int displayId = ExternalDisplay.activityDisplayId(this);
         ExternalDisplay.setLaunchDisplayId(displayId);
-        // A saved preference applies to the next boot. Never rotate a live guest
-        // to that preference, and let the boot/reattach worker resolve the actual
-        // dimensions (including Desktop/external and --panel overrides).
-        int requested = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
-        if (displayId == android.view.Display.DEFAULT_DISPLAY) {
-            Boolean portrait = BootStats.macPanelPortrait(Kernel.cachedMacPanelSpec());
-            requested = portrait == null ? getRequestedOrientation()
-                    : portrait ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-                    : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
-        }
-        if (getRequestedOrientation() != requested) setRequestedOrientation(requested);
+        syncMacOrientation(displayId);
         if (external != null) external.onActivityDisplayChanged();
     }
 
+    private void syncMacOrientation(int displayId) {
+        boolean externalDisplayActive = external != null && external.activeDisplay() != null;
+        Boolean panelPortrait = displayId == android.view.Display.DEFAULT_DISPLAY && !externalDisplayActive
+                ? BootStats.macPanelPortrait(Kernel.cachedMacPanelSpec()) : null;
+        MacOrientationPolicy.WindowOrientation mode = MacOrientationPolicy.resolve(mac,
+                displayId == android.view.Display.DEFAULT_DISPLAY, externalDisplayActive,
+                MacDesktopPrefs.forceLandscapeOnPhone(this), panelPortrait);
+        int requestedOrientation;
+        switch (mode) {
+            case LANDSCAPE:
+                requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+                break;
+            case SENSOR_LANDSCAPE:
+                requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
+                break;
+            case SENSOR_PORTRAIT:
+                requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT;
+                break;
+            default:
+                requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+                break;
+        }
+        setRequestedOrientation(requestedOrientation);
+    }
     private void rebuildMacControls() {
         boolean wasKeyboard = macControls.isKeyboardOpen();
         boolean wasBar = macControls.isBarOpen();

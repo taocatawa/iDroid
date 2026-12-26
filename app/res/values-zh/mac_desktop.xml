@@ -79,6 +79,11 @@
     <string name="mac_desktop_mode_external">外接显示器 / DeX</string>
     <string name="mac_desktop_mode_external_desc">直连 USB-C HDMI/DP、DeX 或开发者桌面模式，无需 scrcpy</string>
 
+    <string name="mac_desktop_orientation_heading">macOS 窗口方向</string>
+    <string name="mac_desktop_force_landscape">手机内屏强制横屏</string>
+    <string name="mac_desktop_force_landscape_on">仅 macOS guest 在手机内屏运行时锁定为横屏；外接显示器和其他 guest 不受影响</string>
+    <string name="mac_desktop_force_landscape_off">关闭：手机窗口沿用 macOS 来宾显示方向和传感器行为</string>
+
     <string name="mac_desktop_video_codec">视频编码</string>
     <string name="mac_desktop_video_codec_h265">H.265 (HEVC)</string>
     <string name="mac_desktop_video_codec_h265_desc">压缩效率更高，文字和渐变更清晰（支持时推荐）</string>
