@@ -90,6 +90,26 @@ final class MacDesktopPrefs {
         return c.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 
+    private static MacOrientationPolicy.BooleanPreferences orientationPreferences(Context c) {
+        SharedPreferences p = prefs(c);
+        return new MacOrientationPolicy.BooleanPreferences() {
+            @Override public boolean getBoolean(String key, boolean defaultValue) {
+                return p.getBoolean(key, defaultValue);
+            }
+            @Override public void putBoolean(String key, boolean value) {
+                p.edit().putBoolean(key, value).apply();
+            }
+        };
+    }
+
+    static boolean forceLandscapeOnPhone(Context c) {
+        return MacOrientationPolicy.forceLandscapeOnPhone(orientationPreferences(c));
+    }
+
+    static void setForceLandscapeOnPhone(Context c, boolean enabled) {
+        MacOrientationPolicy.setForceLandscapeOnPhone(orientationPreferences(c), enabled);
+    }
+
     static MacDesktop.Config load(Context c) {
         SharedPreferences p = prefs(c);
         MacDesktop.Config cfg = new MacDesktop.Config();

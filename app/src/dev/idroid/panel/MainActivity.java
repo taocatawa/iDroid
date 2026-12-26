@@ -234,6 +234,7 @@ public final class MainActivity extends Activity {
             @Override
             public void onExternalDisplayChanged(boolean available, boolean active, String label) {
                 if (macControls != null) macControls.setExternalDisplay(available, active, label);
+                syncMacOrientation(ExternalDisplay.activityDisplayId(MainActivity.this));
                 syncDisplayRefreshRate();
             }
 
@@ -318,12 +319,29 @@ public final class MainActivity extends Activity {
         if (!mac) return;
         int displayId = ExternalDisplay.activityDisplayId(this);
         ExternalDisplay.setLaunchDisplayId(displayId);
-        setRequestedOrientation(displayId == android.view.Display.DEFAULT_DISPLAY
-                ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        syncMacOrientation(displayId);
         if (external != null) external.onActivityDisplayChanged();
     }
 
+    private void syncMacOrientation(int displayId) {
+        boolean externalDisplayActive = external != null && external.activeDisplay() != null;
+        MacOrientationPolicy.WindowOrientation mode = MacOrientationPolicy.resolve(mac,
+                displayId == android.view.Display.DEFAULT_DISPLAY, externalDisplayActive,
+                MacDesktopPrefs.forceLandscapeOnPhone(this));
+        int requestedOrientation;
+        switch (mode) {
+            case LANDSCAPE:
+                requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
+                break;
+            case SENSOR_LANDSCAPE:
+                requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE;
+                break;
+            default:
+                requestedOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+                break;
+        }
+        setRequestedOrientation(requestedOrientation);
+    }
     private void rebuildMacControls() {
         boolean wasKeyboard = macControls.isKeyboardOpen();
         boolean wasBar = macControls.isBarOpen();
